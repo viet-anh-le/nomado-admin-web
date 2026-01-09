@@ -82,17 +82,46 @@ const KnowledgeManager = () => {
     }
   };
 
+  const startEdit = (doc) => {
+    setEditingDoc({
+      ...doc,
+      name: doc.name || "",
+      topic: doc.topic || "General",
+      location: doc.location || "General",
+      source: doc.source || "Web Admin",
+      newFile: null,
+    });
+  };
+
   const handleUpdate = async () => {
-    try {
-      await api.put(
-        `/admin/knowledge/${editingDoc.file_id || editingDoc.id}`,
-        editingDoc
+    if (!editingDoc.newFile) {
+      return alert(
+        "Vui lòng chọn một file mới (PDF/Word/Txt) để cập nhật tài liệu này!"
       );
-      alert("Cập nhật thành công!");
+    }
+
+    const formData = new FormData();
+    const targetId = editingDoc.file_id || editingDoc.id;
+
+    formData.append("file", editingDoc.newFile);
+    formData.append("topic", editingDoc.topic);
+    formData.append("location", editingDoc.location);
+    formData.append("name", editingDoc.name);
+    formData.append("source", editingDoc.source);
+
+    try {
+      setLoading(true);
+      await api.put(`/admin/knowledge/${targetId}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      alert("Cập nhật tài liệu thành công!");
       setEditingDoc(null);
       fetchDocuments();
     } catch (error) {
+      console.error("Update error:", error);
       alert("Lỗi cập nhật: " + (error.response?.data?.detail || error.message));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -252,12 +281,21 @@ const KnowledgeManager = () => {
 
               {editingDoc ? (
                 <div style={styles.editBox}>
-                  <h4 style={{ marginTop: 0, color: "#856404" }}>
-                    ✏️ Chỉnh sửa thông tin
+                  <h4
+                    style={{
+                      marginTop: 0,
+                      color: "#856404",
+                      borderBottom: "1px solid #ffeeba",
+                      paddingBottom: 10,
+                    }}
+                  >
+                    ✏️ Cập nhật tài liệu:{" "}
+                    <span style={{ color: "#333" }}>{editingDoc.name}</span>
                   </h4>
+
                   <div style={styles.grid}>
                     <div style={styles.formGroup}>
-                      <label style={styles.label}>Tên tài liệu:</label>
+                      <label style={styles.label}>Tên hiển thị:</label>
                       <input
                         style={styles.input}
                         value={editingDoc.name}
@@ -267,7 +305,7 @@ const KnowledgeManager = () => {
                       />
                     </div>
                     <div style={styles.formGroup}>
-                      <label style={styles.label}>Chủ đề:</label>
+                      <label style={styles.label}>Chủ đề (Topic):</label>
                       <input
                         style={styles.input}
                         value={editingDoc.topic}
@@ -280,7 +318,7 @@ const KnowledgeManager = () => {
                       />
                     </div>
                     <div style={styles.formGroup}>
-                      <label style={styles.label}>Nguồn:</label>
+                      <label style={styles.label}>Nguồn (Source):</label>
                       <input
                         style={styles.input}
                         value={editingDoc.source}
@@ -293,7 +331,7 @@ const KnowledgeManager = () => {
                       />
                     </div>
                     <div style={styles.formGroup}>
-                      <label style={styles.label}>Địa điểm:</label>
+                      <label style={styles.label}>Địa điểm (Location):</label>
                       <input
                         style={styles.input}
                         value={editingDoc.location}
@@ -305,10 +343,48 @@ const KnowledgeManager = () => {
                         }
                       />
                     </div>
+
+                    <div style={{ ...styles.formGroup, gridColumn: "span 2" }}>
+                      <label style={{ ...styles.label, color: "#c0392b" }}>
+                        📂 Chọn File mới (Bắt buộc):
+                      </label>
+                      <div
+                        style={{
+                          border: "2px dashed #e74c3c",
+                          padding: "15px",
+                          borderRadius: "6px",
+                          backgroundColor: "#fff",
+                        }}
+                      >
+                        <input
+                          type="file"
+                          accept=".pdf, .docx, .txt"
+                          style={{ width: "100%", fontSize: "15px" }}
+                          onChange={(e) =>
+                            setEditingDoc({
+                              ...editingDoc,
+                              newFile: e.target.files[0],
+                            })
+                          }
+                        />
+                        <p
+                          style={{
+                            margin: "10px 0 0 0",
+                            fontSize: "13px",
+                            color: "#e74c3c",
+                            fontStyle: "italic",
+                          }}
+                        >
+                          * Lưu ý: Hệ thống sẽ xóa hoàn toàn dữ liệu cũ của tài
+                          liệu này và nạp lại từ file bạn vừa chọn.
+                        </p>
+                      </div>
+                    </div>
                   </div>
+
                   <div
                     style={{
-                      marginTop: 20,
+                      marginTop: 25,
                       display: "flex",
                       gap: 10,
                       justifyContent: "flex-end",
@@ -317,11 +393,24 @@ const KnowledgeManager = () => {
                     <button
                       onClick={() => setEditingDoc(null)}
                       style={styles.secondaryBtn}
+                      disabled={loading}
                     >
                       Hủy bỏ
                     </button>
-                    <button onClick={handleUpdate} style={styles.primaryBtn}>
-                      💾 Lưu thay đổi
+
+                    <button
+                      onClick={handleUpdate}
+                      disabled={loading}
+                      style={{
+                        ...styles.primaryBtn,
+                        opacity: editingDoc.newFile ? 1 : 0.6,
+                        cursor: editingDoc.newFile ? "pointer" : "not-allowed",
+                      }}
+                      title={
+                        !editingDoc.newFile ? "Vui lòng chọn file trước" : ""
+                      }
+                    >
+                      {loading ? "⏳ Đang cập nhật..." : "💾 Lưu thay đổi"}
                     </button>
                   </div>
                 </div>
