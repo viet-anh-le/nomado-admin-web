@@ -1,5 +1,6 @@
 import axios from "axios";
-const BASE_URL = "https://moralless-marylee-fully.ngrok-free.dev";
+const BASE_URL =
+  "https://travel-backend-server-435631007418.asia-southeast1.run.app";
 
 const api = axios.create({
   baseURL: BASE_URL,
